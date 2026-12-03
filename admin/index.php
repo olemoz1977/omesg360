@@ -67,7 +67,7 @@ try {
                     $q->execute([$id,pf_json($formOverride),$action==='publish'?pf_json($formOverride):null,$action==='publish'?gmdate('Y-m-d H:i:s'):null]);
                 } else {
                     $q=$db->prepare('SELECT * FROM portfolio_records WHERE id=? FOR UPDATE'); $q->execute([$id]); $old=$q->fetch();
-                    if (!$old || (int)$old['revision']!==$rev) throw new InvalidArgumentException('Įrašas pasikeitė kitame lange. Atverk iš naujo.');
+                    if (!$old || (int)$old['revision']!==$rev) { $formOverride=null; throw new InvalidArgumentException('Įrašas pasikeitė kitame lange. Atverk iš naujo.'); }
                     if ($old['archived'] && $action!=='restore') throw new InvalidArgumentException('Pirma atkurk archyvuotą įrašą.');
                     $draft=$old['draft']; $published=$old['published']; $date=$old['published_at']; $arch=(int)$old['archived'];
                     if ($action==='save'||$action==='publish') $draft=pf_json($formOverride);

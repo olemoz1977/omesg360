@@ -1,6 +1,8 @@
 # v0.1 candidate — explicit file list (not approved for live deployment)
 - index.html (existing; backup and compare live)
 - assets/portfolio.js (new)
+- assets/portfolio.css (new)
+- portfolio/index.html (new)
 - portfolio/common.php (new)
 - portfolio/public.php (new)
 - admin/index.php (new)
