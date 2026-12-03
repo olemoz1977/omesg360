@@ -62,6 +62,13 @@ jobs:
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
+          name: omesg360-test-web-only
+          path: |
+            portfolio-release/OMESG360-test-WEB-ONLY.zip
+            portfolio-release/TEST-MANIFEST.json
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
           name: omesg360-platform-v01-staging
           path: portfolio-release/OMESG360-platform-v01-staging.zip
           if-no-files-found: error
