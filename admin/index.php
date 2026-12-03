@@ -1,0 +1,116 @@
+<?php
+declare(strict_types=1);
+require dirname(__DIR__).'/portfolio/common.php';
+header('Cache-Control: no-store');
+header('X-Robots-Tag: noindex, nofollow');
+header('X-Content-Type-Options: nosniff');
+header("Content-Security-Policy: default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+header('Referrer-Policy: no-referrer');
+if (empty($_SERVER['HTTPS']) || $_SERVER['HTTPS']==='off') { http_response_code(403); exit('HTTPS required'); }
+ini_set('session.use_strict_mode','1'); ini_set('session.use_only_cookies','1');
+session_name('OMESGPORTFOLIO');
+session_set_cookie_params(['lifetime'=>0,'path'=>'/admin/','secure'=>true,'httponly'=>true,'samesite'=>'Strict']);
+session_start();
+if (isset($_SESSION['last']) && time()-$_SESSION['last']>1800) { $_SESSION=[]; session_regenerate_id(true); }
+$_SESSION['last']=time();
+$_SESSION['csrf']??=bin2hex(random_bytes(32));
+function token(): void { echo '<input type="hidden" name="csrf" value="'.pf_h($_SESSION['csrf']).'">'; }
+function redirect_home(string $id=''): void { header('Location: ./'.($id!==''?'?id='.rawurlencode($id):''),true,303); exit; }
+function opt(string $name,array $values,string $current): void { echo '<select name="'.pf_h($name).'">'; foreach($values as $k=>$label) echo '<option value="'.pf_h($k).'"'.($current===$k?' selected':'').'>'.pf_h($label).'</option>'; echo '</select>'; }
+function login_limit(PDO $db): bool {
+    // One account: global fixed-window limit, independent of spoofable headers.
+    $key=hash('sha256','portfolio-owner-login');
+    $now=time();
+    $db->beginTransaction();
+    try {
+        $q=$db->prepare('INSERT IGNORE INTO portfolio_login_limit(bucket,attempts,window_start) VALUES (?,0,?)'); $q->execute([$key,$now]);
+        $q=$db->prepare('SELECT attempts,window_start FROM portfolio_login_limit WHERE bucket=? FOR UPDATE'); $q->execute([$key]); $r=$q->fetch();
+        $start=(int)$r['window_start']; $n=(int)$r['attempts'];
+        if ($now-$start>=900) { $start=$now; $n=0; }
+        if ($n>=10) { $db->commit(); return false; }
+        $q=$db->prepare('UPDATE portfolio_login_limit SET attempts=?,window_start=? WHERE bucket=?'); $q->execute([$n+1,$start,$key]); $db->commit(); return true;
+    } catch(Throwable $e) { if($db->inTransaction())$db->rollBack(); throw $e; }
+}
+$error=''; $notice=''; $preview=null; $formOverride=null;
+try {
+    $db=portfolio_db(); $config=portfolio_config();
+    if ($_SERVER['REQUEST_METHOD']==='POST') {
+        if (!is_string($_POST['csrf']??null) || !hash_equals($_SESSION['csrf'],$_POST['csrf'])) { http_response_code(403); exit('Invalid request'); }
+        $action=$_POST['action']??'';
+        if ($action==='login') {
+            if (!login_limit($db)) throw new InvalidArgumentException('Per daug bandymų. Bandyk vėliau.');
+            $pw=$_POST['password']??'';
+            if (!is_string($pw) || strlen($pw)>1024 || !password_verify($pw,$config['admin_hash'])) throw new InvalidArgumentException('Neteisingas slaptažodis.');
+            session_regenerate_id(true); $_SESSION=['owner'=>true,'last'=>time(),'csrf'=>bin2hex(random_bytes(32))]; redirect_home();
+        }
+        if (empty($_SESSION['owner'])) { http_response_code(403); exit('Unauthorized'); }
+        if ($action==='logout') { $_SESSION=[]; session_destroy(); redirect_home(); }
+        if (!in_array($action,['save','preview','publish','unpublish','archive','restore'],true)) throw new InvalidArgumentException('Nežinomas veiksmas.');
+        $id=(string)($_POST['id']??'');
+        if ($id!==''&&!preg_match('/^[a-f0-9]{32}$/D',$id)) throw new InvalidArgumentException('Netinkamas ID.');
+        $rev=(int)($_POST['revision']??0);
+        if (in_array($action,['save','preview','publish'],true)) {
+            $formOverride=pf_record($_POST);
+            if ($action==='preview') $preview=$formOverride;
+            if ($action==='publish') {
+                if (empty($_POST['approve'])) throw new InvalidArgumentException('Patvirtink faktus ir konfidencialumą.');
+                pf_validate_publish($formOverride);
+            }
+        }
+        if ($action!=='preview') {
+            $db->beginTransaction();
+            try {
+                if ($id==='') {
+                    if ($action!=='save' && $action!=='publish') throw new InvalidArgumentException('Pirma išsaugok įrašą.');
+                    $id=bin2hex(random_bytes(16));
+                    $q=$db->prepare('INSERT INTO portfolio_records(id,draft,published,published_at) VALUES (?,?,?,?)');
+                    $q->execute([$id,pf_json($formOverride),$action==='publish'?pf_json($formOverride):null,$action==='publish'?gmdate('Y-m-d H:i:s'):null]);
+                } else {
+                    $q=$db->prepare('SELECT * FROM portfolio_records WHERE id=? FOR UPDATE'); $q->execute([$id]); $old=$q->fetch();
+                    if (!$old || (int)$old['revision']!==$rev) throw new InvalidArgumentException('Įrašas pasikeitė kitame lange. Atverk iš naujo.');
+                    if ($old['archived'] && $action!=='restore') throw new InvalidArgumentException('Pirma atkurk archyvuotą įrašą.');
+                    $draft=$old['draft']; $published=$old['published']; $date=$old['published_at']; $arch=(int)$old['archived'];
+                    if ($action==='save'||$action==='publish') $draft=pf_json($formOverride);
+                    if ($action==='publish') { $published=$draft; $date=gmdate('Y-m-d H:i:s'); }
+                    if ($action==='unpublish'||$action==='archive') { $published=null; $date=null; }
+                    if ($action==='archive') $arch=1;
+                    if ($action==='restore') $arch=0;
+                    $q=$db->prepare('UPDATE portfolio_records SET draft=?,published=?,published_at=?,archived=?,revision=revision+1 WHERE id=?');
+                    $q->execute([$draft,$published,$date,$arch,$id]);
+                }
+                $db->commit(); redirect_home($id);
+            } catch(Throwable $e) { if($db->inTransaction())$db->rollBack(); throw $e; }
+        }
+    }
+} catch(InvalidArgumentException $e) { $error=$e->getMessage(); } catch(Throwable $e) { http_response_code(503); exit('Administravimas laikinai nepasiekiamas.'); }
+$owner=!empty($_SESSION['owner']);
+$kinds=['case'=>'Praktinis atvejis','tool'=>'Įrankis','method'=>'Metodika','form'=>'Forma','standard'=>'Standartas'];
+$cats=['stability'=>'Stabilizavimas','standard'=>'Standartizavimas','improvement'=>'Efektyvinimas','leadership'=>'Vadovavimas','safety'=>'Sauga'];
+$states=['observed'=>'Nustatyta problema','proposed'=>'Pasiūlymas','implemented'=>'Įgyvendintas pokytis','verified'=>'Patvirtintas rezultatas','resource'=>'Išteklius'];
+$labels=['title'=>'Pavadinimas','highlight'=>'Rezultato akcentas (tik patvirtintam rezultatui)','summary'=>'Trumpas aprašymas','problem'=>'Pradinė situacija','contribution'=>'Mano indėlis','change'=>'Kas pakeista','result'=>'Rezultatas','basis'=>'Matavimo laikotarpis / pagrindas','sustainability'=>'Tvarumas'];
+$selected=null; $rows=[]; $id=''; $r=['kind'=>'case','category'=>'stability','status'=>'observed','order'=>0,'featured'=>false,'url'=>'','lt'=>[],'en'=>[]];
+if ($owner) {
+    $rows=$db->query('SELECT * FROM portfolio_records ORDER BY updated_at DESC,id')->fetchAll();
+    $id=(string)($_GET['id']??'');
+    foreach($rows as $row) if ($row['id']===$id) { $selected=$row; $r=pf_decode($row['draft']); break; }
+    if ($formOverride!==null) $r=$formOverride;
+}
+?><!doctype html><html lang="lt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OMESG360 ADMIN</title><link rel="stylesheet" href="./style.css"></head><body><main>
+<header><h1>OMESG360 ADMIN</h1><a href="/">Svetainė ↗</a></header>
+<?php if($error!==''): ?><p role="alert" class="error"><?=pf_h($error)?></p><?php endif; ?>
+<?php if(!$owner): ?><form method="post" class="panel"><?php token(); ?><h2>Prisijungimas</h2><label>Slaptažodis<input type="password" name="password" autocomplete="current-password" required></label><button name="action" value="login">Prisijungti</button></form>
+<?php else: ?>
+<form method="post" class="logout"><?php token(); ?><button name="action" value="logout">Atsijungti</button></form>
+<div class="layout"><aside class="panel"><h2>Turinys</h2><a class="button" href="./">+ Naujas įrašas</a><?php foreach($rows as $row): $d=pf_decode($row['draft']); ?><a class="item" href="?id=<?=pf_h($row['id'])?>"><?=pf_h($d['lt']['title'])?><small><?= $row['archived']?'Archyvas':($row['published']===null?'Juodraštis':($row['published']===$row['draft']?'Viešas':'Viešas · yra pakeitimų')) ?></small></a><?php endforeach;?></aside>
+<section class="panel"><h2><?= $selected?'Redaguoti įrašą':'Naujas įrašas' ?></h2>
+<?php if($selected && $selected['archived']): ?><form method="post"><?php token(); ?><input type="hidden" name="id" value="<?=pf_h($selected['id'])?>"><input type="hidden" name="revision" value="<?=(int)$selected['revision']?>"><button name="action" value="restore">Atkurti kaip juodraštį</button></form>
+<?php else: ?><form method="post"><?php token(); ?><input type="hidden" name="id" value="<?=pf_h($selected['id']??'')?>"><input type="hidden" name="revision" value="<?=(int)($selected['revision']??0)?>">
+<div class="grid"><label>Tipas<?php opt('kind',$kinds,$r['kind']); ?></label><label>Kategorija<?php opt('category',$cats,$r['category']); ?></label><label>Būsena<?php opt('status',$states,$r['status']); ?></label><label>Eiliškumas<input type="number" name="order" min="-100000" max="100000" value="<?=(int)$r['order']?>"></label></div>
+<label class="check"><input type="checkbox" name="featured" value="1" <?= $r['featured']?'checked':'' ?>> Rodyti pagrindiniame puslapyje</label>
+<label>Vieša HTTPS nuoroda (nebūtina)<input name="url" type="url" maxlength="500" value="<?=pf_h($r['url'])?>"></label>
+<?php foreach(['lt'=>'Lietuvių','en'=>'English'] as $lang=>$label): ?><details <?=$lang==='lt'?'open':''?>><summary><?=pf_h($label)?></summary><?php foreach(pf_fields() as $key=>$max): ?><label><?=pf_h($labels[$key])?><textarea name="<?=pf_h($lang.'['.$key.']')?>" maxlength="<?=$max?>" rows="<?=$max>500?4:2?>"><?=pf_h($r[$lang][$key]??'')?></textarea></label><?php endforeach; ?></details><?php endforeach; ?>
+<label class="check"><input type="checkbox" name="approve" value="1"> Patikrinau faktus, asmeninį indėlį ir konfidencialumą. Leidžiu viešinti.</label>
+<div class="actions"><button name="action" value="save">Išsaugoti juodraštį</button><button name="action" value="preview">Peržiūra</button><button name="action" value="publish">Publikuoti</button><?php if($selected): ?><button name="action" value="unpublish" formnovalidate>Paslėpti</button><button name="action" value="archive" formnovalidate>Archyvuoti</button><?php endif; ?></div>
+</form><?php endif; ?>
+<?php if($preview): ?><section class="preview"><h2>Juodraščio peržiūra</h2><?php foreach(['lt','en'] as $lang): if(!$preview[$lang]['title'])continue; ?><article><small><?=strtoupper($lang)?> · <?=pf_h($states[$preview['status']])?></small><h3><?=pf_h($preview[$lang]['highlight'])?> <?=pf_h($preview[$lang]['title'])?></h3><?php foreach($labels as $key=>$label): if(in_array($key,['title','highlight'])||!$preview[$lang][$key])continue; ?><p><b><?=pf_h($label)?></b><br><?=nl2br(pf_h($preview[$lang][$key]))?></p><?php endforeach;?></article><?php endforeach; ?></section><?php endif; ?>
+</section></div><?php endif; ?></main></body></html>
