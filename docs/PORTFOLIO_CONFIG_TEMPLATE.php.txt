@@ -1,0 +1,11 @@
+<?php
+if (!defined('OMESG360_CONFIG_READ')) {
+    http_response_code(404);
+    exit;
+}
+return [
+    'dsn' => 'mysql:host=localhost;dbname=REPLACE_WITH_TEST_DATABASE;charset=utf8mb4',
+    'user' => 'REPLACE_WITH_TEST_DB_USER',
+    'password' => 'REPLACE_WITH_TEST_DB_PASSWORD',
+    'admin_hash' => 'REPLACE_WITH_LOCAL_PASSWORD_HASH',
+];

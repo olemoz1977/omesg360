@@ -18,7 +18,14 @@ function portfolio_config(): array {
     $root = realpath($_SERVER['DOCUMENT_ROOT'] ?? '');
     if (!$root) throw new RuntimeException('Configuration unavailable');
     $path = dirname($root) . '/omesg360-content-config.php';
-    if (!is_file($path)) throw new RuntimeException('Configuration unavailable');
+    if (!@is_readable($path)) {
+        // Explicit staging-only fallback when shared hosting disallows the parent directory.
+        // Install and verify the scoped web-server deny rule before placing real secrets here.
+        if (strtolower($_SERVER['HTTP_HOST'] ?? '') !== 'test.omesg360.eu') throw new RuntimeException('Configuration unavailable');
+        $path = __DIR__ . '/omesg360-content-config.php';
+        if (!is_readable($path)) throw new RuntimeException('Configuration unavailable');
+    }
+    if (!defined('OMESG360_CONFIG_READ')) define('OMESG360_CONFIG_READ', true);
     $c = require $path;
     if (!is_array($c) || !isset($c['dsn'],$c['user'],$c['password'],$c['admin_hash'])) throw new RuntimeException('Configuration unavailable');
     return $c;

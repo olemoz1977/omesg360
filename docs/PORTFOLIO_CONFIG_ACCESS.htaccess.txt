@@ -1,0 +1,5 @@
+# Install only in test.omesg360.eu/public_html/portfolio/.htaccess.
+# Never replace the root .htaccess or disable HTTP authentication.
+<Files "omesg360-content-config.php">
+    Require all denied
+</Files>
