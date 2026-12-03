@@ -33,6 +33,16 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$FTP_USER" && test -n "$FTP_PASSWORD"
+          # Resolve provider-controlled PTR and require forward-confirmation of the exact configured IP.
+          # Never disable certificate validation or use a hostname taken from an unverified certificate.
+          FTP_IP="$FTP_HOST"
+          FTP_HOST="$(python3 -c 'import socket,os; print(socket.gethostbyaddr(os.environ["FTP_HOST"])[0].rstrip(".").lower())')"
+          case "$FTP_HOST" in
+            *.hostinger.com|*.hostinger.io|*.hostinger.eu|*.hostinger.net) ;;
+            *) echo "Unexpected provider hostname; stop and confirm in hPanel"; exit 1 ;;
+          esac
+          getent ahostsv4 "$FTP_HOST" | awk '{print $1}' | grep -Fx "$FTP_IP" >/dev/null
+          echo "Verified provider DNS: $FTP_HOST"
           # Fail closed on TLS, existing directory, wrong document root or any transfer error.
           # No recursive mirror, delete, or root overwrite.
           lftp -c "set cmd:fail-exit yes; set ftp:ssl-force yes; set ftp:ssl-protect-data yes; set ssl:verify-certificate yes; set net:max-retries 1; set net:timeout 20; open -u \"$FTP_USER\",\"$FTP_PASSWORD\" \"ftp://$FTP_HOST\"; cls -1 \"$REMOTE_BASE/index.html\"; mkdir \"$REMOTE_BASE/pdtv\"; put pdtv/index.html -o \"$REMOTE_BASE/pdtv/index.html\""
