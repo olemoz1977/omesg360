@@ -46,6 +46,8 @@ s,p,_=req(path); rev=revision(p)
 s,p,h=req(path,data(t,"save",id,rev,title="PRIVATE DRAFT")); assert s==303
 assert public()[0]["content"]["title"]=="SYNTHETIC CASE"
 s,p,h=req(path,data(t,"save",id,rev,title="STALE DRAFT"));assert s==200 and "pasikeitė kitame lange" in p
+s,p,_=req(path,data(t,"preview",id,rev,title="STALE PREVIEW"));assert "pasikeitė kitame lange" in p and "STALE PREVIEW" not in p
+s,p,_=req(path,data(t,"publish",id,rev,title="STALE INVALID"));assert "pasikeitė kitame lange" in p and "STALE INVALID" not in p
 s,p,_=req(path);rev=revision(p);assert "PRIVATE DRAFT" in p and "STALE DRAFT" not in p
 s,p,h=req(path,data(t,"publish",id,rev,title="UPDATED",approve="1",**{"en[title]":"English title","en[summary]":"English summary","en[problem]":"Problem","en[contribution]":"Role","en[change]":"Change","en[result]":"Result","en[basis]":"Basis"}));assert s==303,(s,p)
 assert public()[0]["content"]["title"]=="UPDATED" and public("en")[0]["content"]["title"]=="English title"

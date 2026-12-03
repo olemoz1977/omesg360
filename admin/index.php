@@ -51,6 +51,8 @@ try {
         if ($id!==''&&!preg_match('/^[a-f0-9]{32}$/D',$id)) throw new InvalidArgumentException('Netinkamas ID.');
         $rev=(int)($_POST['revision']??0);
         if (in_array($action,['save','preview','publish'],true)) {
+            // Reject stale input even when validation or preview would otherwise redisplay it.
+            if ($id!=='') { $q=$db->prepare('SELECT revision,archived FROM portfolio_records WHERE id=?'); $q->execute([$id]); $check=$q->fetch(); if (!$check || (int)$check['revision']!==$rev || $check['archived']) throw new InvalidArgumentException('Įrašas pasikeitė kitame lange. Atverk iš naujo.'); }
             $formOverride=pf_record($_POST);
             if ($action==='preview') $preview=$formOverride;
             if ($action==='publish') {
