@@ -1,0 +1,42 @@
+name: Publish isolated PDTV demo
+on:
+  push:
+    branches: [pdtv-hostinger]
+    paths:
+      - .github/workflows/publish-pdtv-demo.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: omesg360-pdtv-first-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      FTP_HOST: 46.202.142.134
+      FTP_USER: ${{ secrets.HOSTINGER_FTP_USER }}
+      FTP_PASSWORD: ${{ secrets.HOSTINGER_FTP_PASSWORD }}
+      REMOTE_BASE: /domains/omesg360.eu/public_html
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate demo
+        run: |
+          test -s pdtv/index.html
+          python3 -c 'from pathlib import Path; s=Path("pdtv/index.html").read_text(); assert "PDTV v0.5.0" in s and "</script></html>" in s; Path("/tmp/pdtv.js").write_text(s.split("<script>",1)[1].split("</script>",1)[0])'
+          node --check /tmp/pdtv.js
+      - name: Install FTPS client
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+      - name: Publish new directory only
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$FTP_USER" && test -n "$FTP_PASSWORD"
+          # Fail closed on TLS, existing directory, wrong document root or any transfer error.
+          # No recursive mirror, delete, or root overwrite.
+          lftp -c "set cmd:fail-exit yes; set ftp:ssl-force yes; set ftp:ssl-protect-data yes; set ssl:verify-certificate yes; set net:max-retries 1; set net:timeout 20; open -u \"$FTP_USER\",\"$FTP_PASSWORD\" \"ftp://$FTP_HOST\"; cls -1 \"$REMOTE_BASE/index.html\"; mkdir \"$REMOTE_BASE/pdtv\"; put pdtv/index.html -o \"$REMOTE_BASE/pdtv/index.html\""
+      - name: Verify published HTML
+        run: |
+          curl --fail --silent --show-error --retry 2 https://omesg360.eu/pdtv/ -o /tmp/published.html
+          cmp pdtv/index.html /tmp/published.html
