@@ -61,6 +61,7 @@ function pf_validate_publish(array $r): void {
         if ($lang==='en' && !array_filter($v,static fn($s)=>$s!=='')) continue;
         if ($v['title']==='' || $v['summary']==='') throw new InvalidArgumentException('Publikavimui reikia pavadinimo ir santraukos kiekviena pildoma kalba.');
         if ($r['kind']==='case' && ($v['problem']==='' || $v['contribution']==='')) throw new InvalidArgumentException('Atvejui reikia problemos ir asmeninio indėlio.');
+        if ($r['status']==='implemented' && $v['change']==='') throw new InvalidArgumentException('Įgyvendintam pokyčiui reikia aprašyti, kas pakeista.');
         if ($r['status']==='verified' && ($v['result']==='' || $v['basis']==='' || $v['change']==='')) throw new InvalidArgumentException('Patvirtintam rezultatui reikia pokyčio, rezultato ir matavimo pagrindo.');
         if ($r['kind']==='case' && $r['status']!=='verified' && $v['highlight']!=='') throw new InvalidArgumentException('Skaitinis pasiekimo akcentas leidžiamas tik patvirtintam rezultatui.');
     }

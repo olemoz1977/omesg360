@@ -1,0 +1,49 @@
+name: OMESG360 portfolio isolated QA
+on:
+  push:
+    branches: [omesg360-platform]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-root-only
+          MYSQL_DATABASE: portfolio_ci
+          MYSQL_USER: portfolio_ci
+          MYSQL_PASSWORD: ci-db-only
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s --health-timeout=5s --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHP and JavaScript syntax
+        run: |
+          php -v
+          php -m
+          php -r 'exit(extension_loaded("pdo_mysql") && extension_loaded("mbstring") ? 0 : 1);'
+          php -l portfolio/common.php
+          php -l portfolio/public.php
+          php -l admin/index.php
+          node --check assets/portfolio.js
+      - name: Initialize isolated database and loopback web server
+        run: |
+          set -euo pipefail
+          php -r '$db=new PDO("mysql:host=127.0.0.1;port=3306;dbname=portfolio_ci;charset=utf8mb4","portfolio_ci","ci-db-only"); foreach(explode(";",file_get_contents("docs/portfolio-schema.sql")) as $sql) if(trim($sql)!=="") $db->exec($sql);'
+          mkdir -p "$RUNNER_TEMP/portfolio-ci/web"
+          cp -r admin portfolio assets index.html "$RUNNER_TEMP/portfolio-ci/web/"
+          php -r 'file_put_contents($argv[1], "<?php return ".var_export(["dsn"=>"mysql:host=127.0.0.1;port=3306;dbname=portfolio_ci;charset=utf8mb4","user"=>"portfolio_ci","password"=>"ci-db-only","admin_hash"=>password_hash("ci-only-demo-password", PASSWORD_DEFAULT)],true).";");' "$RUNNER_TEMP/portfolio-ci/omesg360-content-config.php"
+          # Loopback only: emulate the HTTPS server variable for the local integration harness.
+          printf '%s\n' '<?php $_SERVER["HTTPS"]="on"; return false;' > "$RUNNER_TEMP/portfolio-ci/router.php"
+          # Built-in server executes requested PHP after router; use auto_prepend_file to ensure HTTPS variable.
+          printf '%s\n' '<?php $_SERVER["HTTPS"]="on";' > "$RUNNER_TEMP/portfolio-ci/prepend.php"
+          php -d "auto_prepend_file=$RUNNER_TEMP/portfolio-ci/prepend.php" -S 127.0.0.1:8765 -t "$RUNNER_TEMP/portfolio-ci/web" > "$RUNNER_TEMP/portfolio-ci/server.log" 2>&1 &
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/portfolio/public.php && break; sleep 1; done
+          python3 scripts/portfolio-integration.py || { cat "$RUNNER_TEMP/portfolio-ci/server.log"; exit 1; }

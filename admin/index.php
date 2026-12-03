@@ -11,6 +11,7 @@ ini_set('session.use_strict_mode','1'); ini_set('session.use_only_cookies','1');
 session_name('OMESGPORTFOLIO');
 session_set_cookie_params(['lifetime'=>0,'path'=>'/admin/','secure'=>true,'httponly'=>true,'samesite'=>'Strict']);
 session_start();
+if (!in_array($_SERVER['REQUEST_METHOD']??'GET',['GET','POST'],true)) { http_response_code(405); exit('Method not allowed'); }
 if (isset($_SESSION['last']) && time()-$_SESSION['last']>1800) { $_SESSION=[]; session_regenerate_id(true); }
 $_SESSION['last']=time();
 $_SESSION['csrf']??=bin2hex(random_bytes(32));
@@ -44,7 +45,7 @@ try {
             session_regenerate_id(true); $_SESSION=['owner'=>true,'last'=>time(),'csrf'=>bin2hex(random_bytes(32))]; redirect_home();
         }
         if (empty($_SESSION['owner'])) { http_response_code(403); exit('Unauthorized'); }
-        if ($action==='logout') { $_SESSION=[]; session_destroy(); redirect_home(); }
+        if ($action==='logout') { $_SESSION=[]; setcookie(session_name(),'', ['expires'=>time()-3600,'path'=>'/admin/','secure'=>true,'httponly'=>true,'samesite'=>'Strict']); session_destroy(); redirect_home(); }
         if (!in_array($action,['save','preview','publish','unpublish','archive','restore'],true)) throw new InvalidArgumentException('Nežinomas veiksmas.');
         $id=(string)($_POST['id']??'');
         if ($id!==''&&!preg_match('/^[a-f0-9]{32}$/D',$id)) throw new InvalidArgumentException('Netinkamas ID.');
@@ -91,7 +92,7 @@ $labels=['title'=>'Pavadinimas','highlight'=>'Rezultato akcentas (tik patvirtint
 $selected=null; $rows=[]; $id=''; $r=['kind'=>'case','category'=>'stability','status'=>'observed','order'=>0,'featured'=>false,'url'=>'','lt'=>[],'en'=>[]];
 if ($owner) {
     $rows=$db->query('SELECT * FROM portfolio_records ORDER BY updated_at DESC,id')->fetchAll();
-    $id=(string)($_GET['id']??'');
+    $id=is_string($_GET['id']??null)?$_GET['id']:'';
     foreach($rows as $row) if ($row['id']===$id) { $selected=$row; $r=pf_decode($row['draft']); break; }
     if ($formOverride!==null) $r=$formOverride;
 }
@@ -104,7 +105,7 @@ if ($owner) {
 <div class="layout"><aside class="panel"><h2>Turinys</h2><a class="button" href="./">+ Naujas įrašas</a><?php foreach($rows as $row): $d=pf_decode($row['draft']); ?><a class="item" href="?id=<?=pf_h($row['id'])?>"><?=pf_h($d['lt']['title'])?><small><?= $row['archived']?'Archyvas':($row['published']===null?'Juodraštis':($row['published']===$row['draft']?'Viešas':'Viešas · yra pakeitimų')) ?></small></a><?php endforeach;?></aside>
 <section class="panel"><h2><?= $selected?'Redaguoti įrašą':'Naujas įrašas' ?></h2>
 <?php if($selected && $selected['archived']): ?><form method="post"><?php token(); ?><input type="hidden" name="id" value="<?=pf_h($selected['id'])?>"><input type="hidden" name="revision" value="<?=(int)$selected['revision']?>"><button name="action" value="restore">Atkurti kaip juodraštį</button></form>
-<?php else: ?><form method="post"><?php token(); ?><input type="hidden" name="id" value="<?=pf_h($selected['id']??'')?>"><input type="hidden" name="revision" value="<?=(int)($selected['revision']??0)?>">
+<?php else: ?><form method="post" action="<?=pf_h($selected?'?id='.$selected['id']:'./')?>"><?php token(); ?><input type="hidden" name="id" value="<?=pf_h($selected['id']??'')?>"><input type="hidden" name="revision" value="<?=(int)($selected['revision']??0)?>">
 <div class="grid"><label>Tipas<?php opt('kind',$kinds,$r['kind']); ?></label><label>Kategorija<?php opt('category',$cats,$r['category']); ?></label><label>Būsena<?php opt('status',$states,$r['status']); ?></label><label>Eiliškumas<input type="number" name="order" min="-100000" max="100000" value="<?=(int)$r['order']?>"></label></div>
 <label class="check"><input type="checkbox" name="featured" value="1" <?= $r['featured']?'checked':'' ?>> Rodyti pagrindiniame puslapyje</label>
 <label>Vieša HTTPS nuoroda (nebūtina)<input name="url" type="url" maxlength="500" value="<?=pf_h($r['url'])?>"></label>
