@@ -69,6 +69,13 @@ jobs:
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
+          name: omesg360-test-v02-patch
+          path: |
+            portfolio-release/OMESG360-test-v02-PATCH.zip
+            portfolio-release/PATCH-V02-MANIFEST.json
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
           name: omesg360-platform-v01-staging
           path: portfolio-release/OMESG360-platform-v01-staging.zip
           if-no-files-found: error

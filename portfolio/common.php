@@ -50,7 +50,7 @@ function pf_fields(): array {
 }
 function pf_record(array $in): array {
     $out = ['kind'=>(string)($in['kind']??''),'category'=>(string)($in['category']??''),'status'=>(string)($in['status']??''),'order'=>(int)($in['order']??0),'featured'=>!empty($in['featured'])];
-    if (!in_array($out['kind'],['case','tool','method','form','standard'],true) ||
+    if (!in_array($out['kind'],['case','tool','method','form','standard','learning'],true) ||
         !in_array($out['category'],['stability','standard','improvement','leadership','safety'],true) ||
         !in_array($out['status'],['observed','proposed','implemented','verified','resource'],true) ||
         ($out['kind']==='case')===($out['status']==='resource') ||

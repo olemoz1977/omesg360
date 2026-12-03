@@ -87,7 +87,7 @@ try {
     }
 } catch(InvalidArgumentException $e) { $error=$e->getMessage(); } catch(Throwable $e) { http_response_code(503); exit('Administravimas laikinai nepasiekiamas.'); }
 $owner=!empty($_SESSION['owner']);
-$kinds=['case'=>'Praktinis atvejis','tool'=>'Įrankis','method'=>'Metodika','form'=>'Forma','standard'=>'Standartas'];
+$kinds=['case'=>'Praktinis atvejis','tool'=>'Įrankis','method'=>'Metodika','form'=>'Forma','standard'=>'Standartas','learning'=>'Mokymasis ir simuliacijos'];
 $cats=['stability'=>'Stabilizavimas','standard'=>'Standartizavimas','improvement'=>'Efektyvinimas','leadership'=>'Vadovavimas','safety'=>'Sauga'];
 $states=['observed'=>'Nustatyta problema','proposed'=>'Pasiūlymas','implemented'=>'Įgyvendintas pokytis','verified'=>'Patvirtintas rezultatas','resource'=>'Išteklius'];
 $labels=['title'=>'Pavadinimas','highlight'=>'Rezultato akcentas (tik patvirtintam rezultatui)','summary'=>'Trumpas aprašymas','problem'=>'Pradinė situacija','contribution'=>'Mano indėlis','change'=>'Kas pakeista','result'=>'Rezultatas','basis'=>'Matavimo laikotarpis / pagrindas','sustainability'=>'Tvarumas'];
@@ -109,9 +109,10 @@ if ($owner) {
 <?php if($selected && $selected['archived']): ?><form method="post"><?php token(); ?><input type="hidden" name="id" value="<?=pf_h($selected['id'])?>"><input type="hidden" name="revision" value="<?=(int)$selected['revision']?>"><button name="action" value="restore">Atkurti kaip juodraštį</button></form>
 <?php else: ?><form method="post" action="<?=pf_h($selected?'?id='.$selected['id']:'./')?>"><?php token(); ?><input type="hidden" name="id" value="<?=pf_h($selected['id']??'')?>"><input type="hidden" name="revision" value="<?=(int)($selected['revision']??0)?>">
 <div class="grid"><label>Tipas<?php opt('kind',$kinds,$r['kind']); ?></label><label>Kategorija<?php opt('category',$cats,$r['category']); ?></label><label>Būsena<?php opt('status',$states,$r['status']); ?></label><label>Eiliškumas<input type="number" name="order" min="-100000" max="100000" value="<?=(int)$r['order']?>"></label></div>
-<label class="check"><input type="checkbox" name="featured" value="1" <?= $r['featured']?'checked':'' ?>> Rodyti pagrindiniame puslapyje</label>
-<label>Vieša HTTPS nuoroda (nebūtina)<input name="url" type="url" maxlength="500" value="<?=pf_h($r['url'])?>"></label>
+<input type="hidden" name="featured" value="<?= $r['featured']?'1':'0' ?>"><p class="catalog-note">Publikuoti įrašai rodomi kataloge. Pagrindiniame puslapyje rodoma tik veiklos kryptis.</p>
+
 <?php foreach(['lt'=>'Lietuvių','en'=>'English'] as $lang=>$label): ?><details <?=$lang==='lt'?'open':''?>><summary><?=pf_h($label)?></summary><?php foreach(pf_fields() as $key=>$max): ?><label><?=pf_h($labels[$key])?><textarea name="<?=pf_h($lang.'['.$key.']')?>" maxlength="<?=$max?>" rows="<?=$max>500?4:2?>"><?=pf_h($r[$lang][$key]??'')?></textarea></label><?php endforeach; ?></details><?php endforeach; ?>
+<label>Vieša HTTPS nuoroda (nebūtina)<input name="url" type="url" maxlength="500" value="<?=pf_h($r['url'])?>"></label>
 <label class="check"><input type="checkbox" name="approve" value="1"> Patikrinau faktus, asmeninį indėlį ir konfidencialumą. Leidžiu viešinti.</label>
 <div class="actions"><button name="action" value="save">Išsaugoti juodraštį</button><button name="action" value="preview">Peržiūra</button><button name="action" value="publish">Publikuoti</button><?php if($selected): ?><button name="action" value="unpublish" formnovalidate>Paslėpti</button><button name="action" value="archive" formnovalidate>Archyvuoti</button><?php endif; ?></div>
 </form><?php endif; ?>

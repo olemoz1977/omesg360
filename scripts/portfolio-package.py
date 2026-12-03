@@ -57,3 +57,16 @@ with zipfile.ZipFile(out/"OMESG360-test-WEB-ONLY.zip") as z:
     assert not any(n.endswith(".htaccess") or "config" in n or n.endswith(".sql") for n in z.namelist())
 (out/"TEST-MANIFEST.json").write_text(json.dumps(stage_manifest,indent=2),encoding="utf-8")
 print("PASS: staging-only web archive contains exactly 11 allowlisted files; no credentials, installer or .htaccess")
+
+# Incremental v0.2 patch for already-installed staging, no configuration/schema changes.
+patch_paths=("index.html","assets/portfolio.js","assets/portfolio.css","portfolio/index.html","portfolio/common.php","admin/index.php")
+with zipfile.ZipFile(out/"OMESG360-test-v02-PATCH.zip","w",zipfile.ZIP_DEFLATED) as z:
+    for name in patch_paths:
+        data=(root/name).read_bytes()
+        if name.endswith(".html"): data=stage_html(name,data)
+        info=zipfile.ZipInfo(name); info.create_system=3; info.external_attr=(0o100644 << 16); info.compress_type=zipfile.ZIP_DEFLATED
+        z.writestr(info,data)
+with zipfile.ZipFile(out/"OMESG360-test-v02-PATCH.zip") as z:
+    assert set(z.namelist())==set(patch_paths)
+    patch_manifest={"commit":manifest["commit"],"host":"test.omesg360.eu","files":[{"path":n,"sha256":hashlib.sha256(z.read(n)).hexdigest()} for n in z.namelist()]}
+(out/"PATCH-V02-MANIFEST.json").write_text(json.dumps(patch_manifest,indent=2),encoding="utf-8")
