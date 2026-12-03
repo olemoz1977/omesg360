@@ -27,7 +27,7 @@ def data(token, action, id="", rev=0, title="SYNTHETIC CASE", **kw):
     d={"csrf":token,"action":action,"id":id,"revision":rev,"kind":"case","category":"improvement","status":"verified","order":5,"featured":"1","lt[title]":title,"lt[highlight]":"12 %","lt[summary]":"Synthetic <script>alert(1)</script>","lt[problem]":"Test problem","lt[contribution]":"Test role","lt[change]":"Test change","lt[result]":"Test result","lt[basis]":"Test comparison","lt[sustainability]":"Test standard"}
     d.update(kw);return d
 s,p,h=req("/admin/");assert s==200 and "Prisijungimas" in p
-assert "Secure" in h.get("Set-Cookie","") and "HttpOnly" in h.get("Set-Cookie","")
+assert "; secure" in h.get("Set-Cookie","").lower() and "; httponly" in h.get("Set-Cookie","").lower()
 assert req("/admin/",{"csrf":csrf(p),"action":"save"})[0]==403
 assert req("/admin/",{"csrf":"wrong","action":"login","password":"ci-only-demo-password"})[0]==403
 s,p,h=req("/admin/",{"csrf":csrf(p),"action":"login","password":"ci-only-demo-password"});assert s==303,(s,p)
