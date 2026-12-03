@@ -14,7 +14,7 @@ let seq=0;
 async function render(){const n=++seq,lang=document.documentElement.lang==='en'?'en':'lt',t=words[lang];document.querySelectorAll('[data-pf]').forEach(e=>{e.textContent=t[e.dataset.pf]||''});document.querySelectorAll('[data-pf-link]').forEach(e=>{e.href=e.dataset.pfLink==='home'?'/?lang='+lang:'/portfolio/?lang='+lang+(e.dataset.pfLink==='cases'?'#rezultatai':'#praktika')});document.querySelectorAll('[data-pf-lang]').forEach(e=>e.setAttribute('aria-pressed',String(e.dataset.pfLang===lang)));
 const groups=[['case','pf-cases','rezultatai'],['resource','pf-tools','praktika']];for(const g of groups){document.getElementById(g[1])?.replaceChildren();const e=document.getElementById(g[2]);if(e)e.hidden=true}
 const notice=document.getElementById('pf-notice');if(notice)notice.textContent='';
-try{const res=await fetch('/portfolio/public.php?lang='+lang,{cache:'no-store',credentials:'omit'});if(!res.ok)throw Error('http');const data=await res.json();if(!Array.isArray(data.records))throw Error('data');if(n!==seq)return;
+try{const res=await fetch('/portfolio/public.php?lang='+lang,{cache:'no-store',credentials:'same-origin'});if(!res.ok)throw Error('http');const data=await res.json();if(!Array.isArray(data.records))throw Error('data');if(n!==seq)return;
 for(const [kind,id,section] of groups){const records=data.records.filter(r=>r.content&&(kind==='case'?r.kind==='case':r.kind!=='case'));const target=document.getElementById(id);if(!target||!records.length)continue;const items=catalog?records:records.filter(r=>r.featured).slice(0,6);target.replaceChildren(...items.map(r=>card(r,t)));document.getElementById(section).hidden=false;}
 if(notice&&!data.records.length)notice.textContent=t.empty;
 }catch{if(n===seq&&notice)notice.textContent=t.error;}}
