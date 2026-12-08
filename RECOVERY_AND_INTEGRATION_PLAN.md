@@ -1,5 +1,7 @@
 # OMESG360 recovery and Leadership 360 integration plan
 
+> 2026-12-08 tęstinumo pastaba: šis dokumentas išlaikomas kaip 2026-08 produkcijos atkūrimo / tyrimų istorija. Naujas operacinių platformos darbų checkpoint: [STATUS](STATUS.md), [ROADMAP](ROADMAP.md), [README](README.md). Istorinės atkūrimo ir tyrimų taisyklės lieka galioti; serverio būklė šiandien nepatvirtinta.
+
 Status: COMPLETE — recovery closed; Leadership integration validated EN/LT
 Date: 2026-08-23
 Primary OMESG360 branch: `main`

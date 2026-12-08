@@ -1,5 +1,7 @@
 # OMESG360 / 2rasi project roadmap and handover
 
+> 2026-12-08 tęstinumo pastaba: šis dokumentas išlaikomas kaip 2026-08 produkcijos atkūrimo / tyrimų istorija. Naujas operacinių platformos darbų checkpoint: [STATUS](STATUS.md), [ROADMAP](ROADMAP.md), [README](README.md). Istorinės atkūrimo ir tyrimų taisyklės lieka galioti; serverio būklė šiandien nepatvirtinta.
+
 Status: ACTIVE CONTINUITY DOCUMENT
 Last updated: 2026-08-24 Europe/Vilnius
 Primary OMESG360 branch: `main`
