@@ -1,0 +1,46 @@
+# Testavimas, priėmimas ir patikrų rezultatai
+
+Data: 2026-12-08. Testų įrodymas yra konkretus run/commit + actual assertion. Nenaudoti senų pokalbio „veikia“ teiginių kaip vienintelio šaltinio. Žr. STATUS.
+
+## 1. Patikrinti platformos CI
+| Versija | Run | Rezultatas / aprėptis |
+|---|---|---|
+| v0.1 | [47154605296](https://github.com/olemoz1977/omesg360/actions/runs/47154605296) | ankstesnis sėkmingas isolated QA pagal istoriją; staging-only fallback tikrintas hPanel probe, ne CI |
+| v0.2 | [47183856403](https://github.com/olemoz1977/omesg360/actions/runs/47183856403) | success patikrintas pokalbyje; homepage fixed-size 5/500, grupės, draft/public |
+| v0.3 pradinis | [48021673386](https://github.com/olemoz1977/omesg360/actions/runs/48021673386) | fail browser mobile pf-nav paslėpta; integration PASS |
+| v0.3 pataisa | [48022164213](https://github.com/olemoz1977/omesg360/actions/runs/48022164213) | integration ir browser PASS; `51fdee46...`, mobilus nav, preview/publish, LT/EN, brandos testas |
+| v0.4 media | [48026801366](https://github.com/olemoz1977/omesg360/actions/runs/48026801366) | success; media ir filtrai |
+| v0.4 final | [48027155971](https://github.com/olemoz1977/omesg360/actions/runs/48027155971) | **tiesiogiai patikrinta 2026-12-08** completed/success, head ac6496c8...; job 147342588443, PHP/JS syntax, integration/browser, exact 13-file package PASS. Artefaktas 16151589523. |
+
+Workflow `.github/workflows/portfolio-isolated-qa.yml` ant omesg360-platform push / dispatch, Ubuntu 24.04, disposable MySQL8, lokalus PHP serveris, CI imituoja HTTPS kintamąjį. `scripts/portfolio-integration.py` HTTP: login, unauthorized/CSRF, preview escaping, draft hidden, approval, validation, publish, LT/EN, stale revisions, unpublish/archive/restore, logout, API method; v0.4 password change, old password rejection, recovery code vienkartinis, restored password. `scripts/portfolio-browser.cjs` Playwright Chromium: mobile 390px/desktop, layout width, dialog, publication cancellation/confirmation, draft isolation, EN be turinio, resource fields/maturity, 500 entries grupės ir homepage invariant; v0.4 media upload sintetinė PNG/PDF, unpublished URL 404 → published 200, PDF attachment, multi-direction filter/search, draft removal išlaiko published, unpublish 404, cleanup. `scripts/portfolio-package.py`: 13 allowlisted paths, SHA manifest, atskiras SQL. Testai tik sintetiniai; ne produkcinis security pentest. Įrašyti logs ir artefaktus prieš jų expiry.
+
+## 2. Rankiniai įrodymai (test.omesg360.eu)
+- v0.1: konfigūracijos probe 403, PHP include/DB diagnostika pagal pokalbį, ADMIN login, peržiūros blokas, publikavimo patvirtinimas, PDTV kortelė homepage.
+- v0.2: savininkas atnaujino, kataloge skaitmeniniai įrankiai; tiesioginis index.html su query rodė Praktika meniu ir fiksuotą kryptį. Root anksčiau rodė seną vaizdą; cache/directory index hipotezė nepatvirtinta.
+- v0.3: ADMIN title/summary viršuje, PDTV išliko, dviejų kalbų preview dialogas; VSM sukurtas, PDTV atnaujintas ir publikuotas; LT abi kortelės Testuojamas, EN abi In testing; tiesiogiai matyti vartotojo 2026-12-08 ekrano vaizduose. Peržiūra nesaugo, juodraštis nėra publikacija. Tai pagrindinių funkcijų UAT, ne visi testai.
+- v0.4: NĖRA Hostinger UAT įrodymo.
+
+## 3. v0.4 UAT priėmimo matrica
+| ID | Testas | Laukiama |
+|---|---|---|
+| T01 | DB backup, migracijos bandymas ir 13 failų manifestas | sena v0.3 DB išlikusi; 3 naujos lentelės; exact file list |
+| T02 | HTTPS, outer auth ir protected config tiesioginis URL | unauthorized nepasiekia staging/private; config 403/404; nėra hash/diagnostikos failų |
+| T03 | root, explicit index ir katalogas LT/EN, mobilus | navigacija nekinta, nėra senos versijos cache, nėra horizontalaus scroll |
+| T04 | PDTV/VSM LT/EN redagavimas, keli directions, search/type | tikslus filtras, nepasidaugina kortelių, brandos atvaizdas, senas statusas iki publish |
+| T05 | sintetinė praktinė case kortelė ir įrodytas rezultatas | serverio validacija, draft nepaskelbtas, patvirtintas snapshot, nepublikuotas highlight atmestas |
+| T06 | Preview LT/EN, close sticky, cancel publish, klaidos | teisinga kalba, išsaugotas tekstas, saugūs escaped simboliai |
+| T07 | JPEG/PNG/WebP, 1600 px/768 KiB, netinkami failai, PDF | formatai/limitai, nėra executable uploads, download only, atskira media blob, atsisakyti >limit |
+| T08 | dublikatų, kvotos ir cleanup bandymas | nėra dviejų identiškų blob tame įraše, abu snapshot apsaugoti; senas viešas po draft remove; po publish/unpublish prieiga atšaukta; cleanup saugus |
+| T09 | media auth, EN be vertimo, kitas record/id, archive | unauthorized 403/404, neteisingos nuorodos 404, private file ne public |
+| T10 | slaptažodžio keitimas, senų sesijų atšaukimas, recovery/replay | current password būtinas; senas neveikia; vienkartinis kodas negalioja antrąkart; be kodo avarinis private config kelias |
+| T11 | dvi sesijos/stale edit, rollback iš kopijos | 409 ar aiški klaida be overwrite; duomenys ir įrodymai neprarandami; credential rollback atskirai |
+| T12 | production pre/post (tik atskirai leidus) | V02 esami satelitai/nuorodos veikia, no test banner/noindex, nėra config exposure |
+Kiekvieno testo: data, aplinka, commit, testuotojas, faktinis rezultatas PASS/FAIL/SKIP, nuoroda į logą ar saugų vaizdą, defekto ID. T01–T11 dar nepriimti realioje v0.4 staging. T12 nėra staging testas.
+
+## 4. PDTV patikra šiame audite
+Atidaryti RC2, RC4, RC5-preview ZIP; CRC testzip() PASS, Node --check visiems šešiems inline JS (vietinė ir TEAM kiekvienos), php -l RC2 api.php PASS. SHA INFRASTRUCTURE. Patikrintos RC5 funkcijos pack13/compact13/cleanupPlan13/storage13/cleanup13, max 4200000 B; nėra atskiros istorijos lentelės. Tai source/syntax, ne browser/API end-to-end.
+Istoriniai teiginiai: RC4 vizualiai priimtas A3 (ankstesni ekranai); RC5 pavyzdžio istorijos dedup sumažinimas minėtas ~77,7%, šio audito metu nepertestuotas. Prieš release: realus synthetic workspace su daug versijų, etapų perėjimo/grižimo/target/close checkpoint, restore, stable ID, import/export su įrodymais ir versijomis, 4.2 MB riba, last 5 manual + milestones, archive/trash, konfliktai ir role security, A3 gulsčio lapo spausdinimas, PDF/original/preview/thumb, RC2 API migration, backup/restore. Nepaleisti valymo realiam workspace iki patikros. RC5 nėra patvirtinta versija.
+
+## 5. VSM ir susiję
+VSM [37811082861](https://github.com/olemoz1977/omesg360-vsm/actions/runs/37811082861), 2026-10-08, success pagal tiesioginį run patikrinimą pokalbyje; workflow live curl root /app parity ir v0.5.0-r24 marker/funkcijų patikros. Tai nėra šiandienos availability ar visas vartotojo workflow. Auditui patikrinti D168 sync/409, D164 parity, duomenų modelį, capacity skaičiavimą rankiniu pavyzdžiu, CSV ir actual vs plan; no write to pilot until approval.
+Praktika testų metodika [čia](https://github.com/olemoz1977/2rasi-web/blob/hero-webgl/praktika/ARCHITECTURE.md); virtual passkey ≠ real iOS/Android; L2 bug pranešimas dar tikrintinas. NoS actual repo/UAT nepatikrinta. Esami production satelitai remiasi istorine QA; šiame audite live URL neatverti.
