@@ -33,6 +33,7 @@ jobs:
           php -l portfolio/public.php
           php -l admin/index.php
           node --check assets/portfolio.js
+          node --check admin/editor.js
       - name: Install browser test dependencies
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
@@ -73,6 +74,13 @@ jobs:
           path: |
             portfolio-release/OMESG360-test-v02-PATCH.zip
             portfolio-release/PATCH-V02-MANIFEST.json
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: omesg360-test-v03-patch
+          path: |
+            portfolio-release/OMESG360-test-v03-PATCH.zip
+            portfolio-release/PATCH-V03-MANIFEST.json
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:

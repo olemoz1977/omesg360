@@ -4,7 +4,7 @@ require dirname(__DIR__).'/portfolio/common.php';
 header('Cache-Control: no-store');
 header('X-Robots-Tag: noindex, nofollow');
 header('X-Content-Type-Options: nosniff');
-header("Content-Security-Policy: default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+header("Content-Security-Policy: default-src 'none'; style-src 'self'; script-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
 header('Referrer-Policy: no-referrer');
 if (empty($_SERVER['HTTPS']) || $_SERVER['HTTPS']==='off') { http_response_code(403); exit('HTTPS required'); }
 ini_set('session.use_strict_mode','1'); ini_set('session.use_only_cookies','1');
@@ -16,7 +16,7 @@ if (isset($_SESSION['last']) && time()-$_SESSION['last']>1800) { $_SESSION=[]; s
 $_SESSION['last']=time();
 $_SESSION['csrf']??=bin2hex(random_bytes(32));
 function token(): void { echo '<input type="hidden" name="csrf" value="'.pf_h($_SESSION['csrf']).'">'; }
-function redirect_home(string $id=''): void { header('Location: ./'.($id!==''?'?id='.rawurlencode($id):''),true,303); exit; }
+function redirect_home(string $id='',string $message=''): void { if($message!=='')$_SESSION['flash']=$message;  header('Location: ./'.($id!==''?'?id='.rawurlencode($id):''),true,303); exit; }
 function opt(string $name,array $values,string $current): void { echo '<select name="'.pf_h($name).'">'; foreach($values as $k=>$label) echo '<option value="'.pf_h($k).'"'.($current===$k?' selected':'').'>'.pf_h($label).'</option>'; echo '</select>'; }
 function login_limit(PDO $db): bool {
     // One account: global fixed-window limit, independent of spoofable headers.
@@ -32,7 +32,7 @@ function login_limit(PDO $db): bool {
         $q=$db->prepare('UPDATE portfolio_login_limit SET attempts=?,window_start=? WHERE bucket=?'); $q->execute([$n+1,$start,$key]); $db->commit(); return true;
     } catch(Throwable $e) { if($db->inTransaction())$db->rollBack(); throw $e; }
 }
-$error=''; $notice=''; $preview=null; $formOverride=null;
+$error=''; $notice=$_SESSION['flash']??''; unset($_SESSION['flash']); $preview=null; $formOverride=null;
 try {
     $db=portfolio_db(); $config=portfolio_config();
     if ($_SERVER['REQUEST_METHOD']==='POST') {
@@ -81,7 +81,7 @@ try {
                     $q=$db->prepare('UPDATE portfolio_records SET draft=?,published=?,published_at=?,archived=?,revision=revision+1 WHERE id=?');
                     $q->execute([$draft,$published,$date,$arch,$id]);
                 }
-                $db->commit(); redirect_home($id);
+                $db->commit(); redirect_home($id,['save'=>'Juodraštis išsaugotas.','publish'=>'Įrašas publikuotas.','unpublish'=>'Įrašas paslėptas.','archive'=>'Įrašas archyvuotas.','restore'=>'Įrašas atkurtas kaip juodraštis.'][$action]);
             } catch(Throwable $e) { if($db->inTransaction())$db->rollBack(); throw $e; }
         }
     }
@@ -90,6 +90,7 @@ $owner=!empty($_SESSION['owner']);
 $kinds=['case'=>'Praktinis atvejis','tool'=>'Įrankis','method'=>'Metodika','form'=>'Forma','standard'=>'Standartas','learning'=>'Mokymasis ir simuliacijos'];
 $cats=['stability'=>'Stabilizavimas','standard'=>'Standartizavimas','improvement'=>'Efektyvinimas','leadership'=>'Vadovavimas','safety'=>'Sauga'];
 $states=['observed'=>'Nustatyta problema','proposed'=>'Pasiūlymas','implemented'=>'Įgyvendintas pokytis','verified'=>'Patvirtintas rezultatas','resource'=>'Išteklius'];
+$maturities=[''=>'Nenurodyta','developing'=>'Kuriamas','testing'=>'Testuojamas','available'=>'Prieinamas'];
 $labels=['title'=>'Pavadinimas','highlight'=>'Rezultato akcentas (tik patvirtintam rezultatui)','summary'=>'Trumpas aprašymas','problem'=>'Pradinė situacija','contribution'=>'Mano indėlis','change'=>'Kas pakeista','result'=>'Rezultatas','basis'=>'Matavimo laikotarpis / pagrindas','sustainability'=>'Tvarumas'];
 $selected=null; $rows=[]; $id=''; $r=['kind'=>'case','category'=>'stability','status'=>'observed','order'=>0,'featured'=>false,'url'=>'','lt'=>[],'en'=>[]];
 if ($owner) {
@@ -98,8 +99,9 @@ if ($owner) {
     foreach($rows as $row) if ($row['id']===$id) { $selected=$row; $r=pf_decode($row['draft']); break; }
     if ($formOverride!==null) $r=$formOverride;
 }
-?><!doctype html><html lang="lt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OMESG360 ADMIN</title><link rel="stylesheet" href="./style.css"></head><body><main>
+?><!doctype html><html lang="lt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OMESG360 ADMIN</title><link rel="stylesheet" href="/assets/portfolio.css"><link rel="stylesheet" href="./style.css?v=03"><script defer src="./editor.js?v=03"></script></head><body><main>
 <header><h1>OMESG360 ADMIN</h1><a href="/">Svetainė ↗</a></header>
+<?php if($notice!==''): ?><p role="status" class="notice"><?=pf_h($notice)?></p><?php endif; ?>
 <?php if($error!==''): ?><p role="alert" class="error"><?=pf_h($error)?></p><?php endif; ?>
 <?php if(!$owner): ?><form method="post" class="panel"><?php token(); ?><h2>Prisijungimas</h2><label>Slaptažodis<input type="password" name="password" autocomplete="current-password" required></label><button name="action" value="login">Prisijungti</button></form>
 <?php else: ?>
@@ -107,14 +109,15 @@ if ($owner) {
 <div class="layout"><aside class="panel"><h2>Turinys</h2><a class="button" href="./">+ Naujas įrašas</a><?php foreach($rows as $row): $d=pf_decode($row['draft']); ?><a class="item" href="?id=<?=pf_h($row['id'])?>"><?=pf_h($d['lt']['title'])?><small><?= $row['archived']?'Archyvas':($row['published']===null?'Juodraštis':($row['published']===$row['draft']?'Viešas':'Viešas · yra pakeitimų')) ?></small></a><?php endforeach;?></aside>
 <section class="panel"><h2><?= $selected?'Redaguoti įrašą':'Naujas įrašas' ?></h2>
 <?php if($selected && $selected['archived']): ?><form method="post"><?php token(); ?><input type="hidden" name="id" value="<?=pf_h($selected['id'])?>"><input type="hidden" name="revision" value="<?=(int)$selected['revision']?>"><button name="action" value="restore">Atkurti kaip juodraštį</button></form>
-<?php else: ?><form method="post" action="<?=pf_h($selected?'?id='.$selected['id']:'./')?>"><?php token(); ?><input type="hidden" name="id" value="<?=pf_h($selected['id']??'')?>"><input type="hidden" name="revision" value="<?=(int)($selected['revision']??0)?>">
-<div class="grid"><label>Tipas<?php opt('kind',$kinds,$r['kind']); ?></label><label>Kategorija<?php opt('category',$cats,$r['category']); ?></label><label>Būsena<?php opt('status',$states,$r['status']); ?></label><label>Eiliškumas<input type="number" name="order" min="-100000" max="100000" value="<?=(int)$r['order']?>"></label></div>
+<?php else: ?><form id="editor" method="post" action="<?=pf_h($selected?'?id='.$selected['id']:'./')?>"><?php token(); ?><input type="hidden" name="id" value="<?=pf_h($selected['id']??'')?>"><input type="hidden" name="revision" value="<?=(int)($selected['revision']??0)?>">
+<fieldset><legend>Lietuvių · pagrindinė informacija</legend><?php foreach(['title','summary'] as $key): $max=pf_fields()[$key]; ?><label><?=pf_h($labels[$key])?><textarea name="<?=pf_h('lt['.$key.']')?>" maxlength="<?=$max?>" rows="<?=$key==='title'?1:3?>"><?=pf_h($r['lt'][$key]??'')?></textarea></label><?php endforeach; ?></fieldset>
+<div class="grid"><label>Tipas<?php opt('kind',$kinds,$r['kind']); ?></label><label>Kategorija<?php opt('category',$cats,$r['category']); ?></label><label data-case-status>Būsena<?php opt('status',$states,$r['status']); ?></label><label data-maturity>Įrankio / ištekliaus branda<?php opt('maturity',$maturities,$r['maturity']??''); ?></label><label>Eiliškumas<input type="number" name="order" min="-100000" max="100000" value="<?=(int)$r['order']?>"></label></div>
 <input type="hidden" name="featured" value="<?= $r['featured']?'1':'0' ?>"><p class="catalog-note">Publikuoti įrašai rodomi kataloge. Pagrindiniame puslapyje rodoma tik veiklos kryptis.</p>
 
-<?php foreach(['lt'=>'Lietuvių','en'=>'English'] as $lang=>$label): ?><details <?=$lang==='lt'?'open':''?>><summary><?=pf_h($label)?></summary><?php foreach(pf_fields() as $key=>$max): ?><label><?=pf_h($labels[$key])?><textarea name="<?=pf_h($lang.'['.$key.']')?>" maxlength="<?=$max?>" rows="<?=$max>500?4:2?>"><?=pf_h($r[$lang][$key]??'')?></textarea></label><?php endforeach; ?></details><?php endforeach; ?>
+<?php foreach(['lt'=>'Lietuvių · papildoma informacija','en'=>'English · vertimas'] as $lang=>$label): ?><details data-language="<?=$lang?>" <?=$lang==='lt'?'open':''?>><summary><?=pf_h($label)?></summary><?php foreach(pf_fields() as $key=>$max): if($lang==='lt'&&in_array($key,['title','summary'],true))continue; ?><label <?=in_array($key,['title','summary'],true)?'':'data-detail-field'?>><?=pf_h($labels[$key])?><textarea name="<?=pf_h($lang.'['.$key.']')?>" maxlength="<?=$max?>" rows="<?=$max>500?4:2?>"><?=pf_h($r[$lang][$key]??'')?></textarea></label><?php endforeach; ?></details><?php endforeach; ?>
 <label>Vieša HTTPS nuoroda (nebūtina)<input name="url" type="url" maxlength="500" value="<?=pf_h($r['url'])?>"></label>
-<label class="check"><input type="checkbox" name="approve" value="1"> Patikrinau faktus, asmeninį indėlį ir konfidencialumą. Leidžiu viešinti.</label>
+<label class="check" id="approval-fallback"><input type="checkbox" name="approve" value="1"> Patikrinau faktus, asmeninį indėlį ir konfidencialumą. Leidžiu viešinti.</label>
 <div class="actions"><button name="action" value="save">Išsaugoti juodraštį</button><button name="action" value="preview">Peržiūra</button><button name="action" value="publish">Publikuoti</button><?php if($selected): ?><button name="action" value="unpublish" formnovalidate>Paslėpti</button><button name="action" value="archive" formnovalidate>Archyvuoti</button><?php endif; ?></div>
-</form><?php endif; ?>
-<?php if($preview): ?><section class="preview"><h2>Juodraščio peržiūra</h2><?php foreach(['lt','en'] as $lang): if(!$preview[$lang]['title'])continue; ?><article><small><?=strtoupper($lang)?> · <?=pf_h($states[$preview['status']])?></small><h3><?=pf_h($preview[$lang]['highlight'])?> <?=pf_h($preview[$lang]['title'])?></h3><?php foreach($labels as $key=>$label): if(in_array($key,['title','highlight'])||!$preview[$lang][$key])continue; ?><p><b><?=pf_h($label)?></b><br><?=nl2br(pf_h($preview[$lang][$key]))?></p><?php endforeach;?></article><?php endforeach; ?></section><?php endif; ?>
+</form><dialog id="publish-dialog"><h2>Publikuoti įrašą?</h2><p>Patvirtink, kad patikrinai faktus, asmeninį indėlį ir konfidencialumą.</p><div class="actions"><button type="button" id="cancel-publish">Atšaukti</button><button type="button" id="confirm-publish">Patvirtinti ir publikuoti</button></div></dialog><?php endif; ?>
+<?php if($preview): ?><section class="preview" id="preview-source"><h2>Juodraščio peržiūra</h2><p class="catalog-note">Katalogo kortelės vaizdas. Peržiūra dar nėra publikavimas.</p><?php foreach(['lt','en'] as $lang): if(!$preview[$lang]['title'])continue; $v=$preview[$lang]; ?><p><?=strtoupper($lang)?></p><article class="pf-card"><small><?=pf_h($cats[$preview['category']])?> · <?=pf_h(!empty($preview['maturity'])?$maturities[$preview['maturity']]:$states[$preview['status']])?></small><?php if($preview['status']==='verified'&&$v['highlight']!==''): ?><strong class="pf-highlight"><?=pf_h($v['highlight'])?></strong><?php endif; ?><h3><?=pf_h($v['title'])?></h3><p><?=pf_h($v['summary'])?></p><?php if(array_filter(array_intersect_key($v,array_flip(['problem','contribution','change','result','basis','sustainability'])))): ?><details><summary>Plačiau</summary><?php foreach($labels as $key=>$label): if(in_array($key,['title','highlight','summary'])||!$v[$key])continue; ?><p><strong><?=pf_h($label)?></strong><br><?=pf_h($v[$key])?></p><?php endforeach; ?></details><?php endif; ?><?php if($preview['url']!==''): ?><a href="<?=pf_h($preview['url'])?>" target="_blank" rel="noopener noreferrer">Atidaryti išteklių ↗</a><?php endif; ?></article><?php endforeach; ?></section><dialog id="preview-dialog"><button type="button" id="close-preview">Grįžti į redagavimą</button></dialog><?php endif; ?>
 </section></div><?php endif; ?></main></body></html>

@@ -13,7 +13,7 @@ try {
         $r=pf_decode($row['published']);
         $v=$r[$lang]??[];
         if (empty($v['title']) || empty($v['summary'])) continue;
-        $records[]=['id'=>$row['id'],'kind'=>$r['kind'],'status'=>$r['status'],'category'=>$r['category'],'order'=>$r['order'],'featured'=>$r['featured'],'url'=>$r['url'],'content'=>$v];
+        $records[]=['id'=>$row['id'],'kind'=>$r['kind'],'status'=>$r['status'],'maturity'=>$r['maturity']??'','category'=>$r['category'],'order'=>$r['order'],'featured'=>$r['featured'],'url'=>$r['url'],'content'=>$v];
     }
     usort($records,static fn($a,$b)=>[$a['order'],$a['id']]<=>[$b['order'],$b['id']]);
     echo pf_json(['records'=>$records]);
