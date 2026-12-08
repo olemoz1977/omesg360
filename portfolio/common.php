@@ -48,6 +48,7 @@ function pf_text($v, int $max): string {
 function pf_fields(): array {
     return ['title'=>120,'highlight'=>60,'summary'=>500,'problem'=>4000,'contribution'=>4000,'change'=>4000,'result'=>4000,'basis'=>1000,'sustainability'=>2000];
 }
+function pf_categories(array $r): array { return $r['categories']??[$r['category']]; }
 function pf_record(array $in): array {
     $out = ['kind'=>(string)($in['kind']??''),'category'=>(string)($in['category']??''),'status'=>(string)($in['status']??''),'order'=>(int)($in['order']??0),'featured'=>!empty($in['featured']),'maturity'=>(string)($in['maturity']??'')];
     if (!in_array($out['kind'],['case','tool','method','form','standard','learning'],true) ||
@@ -56,6 +57,10 @@ function pf_record(array $in): array {
         ($out['kind']==='case')===($out['status']==='resource') ||
         !in_array($out['maturity'],['','developing','testing','available'],true) ||
         ($out['kind']==='case' && $out['maturity']!=='') || abs($out['order'])>100000) throw new InvalidArgumentException('Netinkama kategorija, tipas arba būsena.');
+    $cats=$in['categories']??(isset($in['categories_present'])?[]:[$out['category']]);
+    if (!is_array($cats)||count($cats)<1||count($cats)>5) throw new InvalidArgumentException('Pasirink bent vieną veiklos kryptį.');
+    foreach($cats as $cat) if(!is_string($cat)||!in_array($cat,['stability','standard','improvement','leadership','safety'],true)) throw new InvalidArgumentException('Netinkama veiklos kryptis.');
+    $out['categories']=array_values(array_unique($cats)); $out['category']=$out['categories'][0];
     $url=pf_text($in['url']??'',500);
     if ($url!=='' && (!filter_var($url,FILTER_VALIDATE_URL) || parse_url($url,PHP_URL_SCHEME)!=='https' || parse_url($url,PHP_URL_USER)!==null)) throw new InvalidArgumentException('Nuoroda turi būti HTTPS.');
     $out['url']=$url;

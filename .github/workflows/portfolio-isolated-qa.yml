@@ -32,6 +32,10 @@ jobs:
           php -l portfolio/common.php
           php -l portfolio/public.php
           php -l admin/index.php
+          php -l portfolio/media-lib.php
+          php -l portfolio/media.php
+          php -l admin/media.php
+          php -r 'exit(extension_loaded("gd") && extension_loaded("fileinfo") ? 0 : 1);'
           node --check assets/portfolio.js
           node --check admin/editor.js
       - name: Install browser test dependencies
