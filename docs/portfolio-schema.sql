@@ -30,3 +30,11 @@ CREATE TABLE IF NOT EXISTS portfolio_media_lock (
  id TINYINT PRIMARY KEY
 ) ENGINE=InnoDB;
 INSERT IGNORE INTO portfolio_media_lock(id) VALUES (1);
+
+CREATE TABLE IF NOT EXISTS portfolio_owner (
+ id TINYINT PRIMARY KEY,
+ config_anchor CHAR(64) NULL,
+ password_hash VARCHAR(255) NULL,
+ recovery_hash CHAR(64) NULL
+) ENGINE=InnoDB;
+INSERT IGNORE INTO portfolio_owner(id) VALUES(1);

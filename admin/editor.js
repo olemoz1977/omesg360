@@ -7,7 +7,7 @@ form.querySelector('[data-case-status]').hidden=!isCase;form.querySelector('[dat
 for(const el of form.querySelectorAll('[data-detail-field]')){const field=el.querySelector('textarea');el.hidden=!isCase&&!field.value.trim();}
 const lt=form.querySelector('[data-language=lt]');lt.hidden=Array.from(lt.querySelectorAll('[data-detail-field]')).every(el=>el.hidden);
 }
-let dirty=false;form.addEventListener('input',()=>{dirty=true;});for(const f of document.querySelectorAll('.attachments form'))f.addEventListener('submit',e=>{if(dirty&&!confirm('Neišsaugoti teksto pakeitimai bus prarasti. Tęsti?'))e.preventDefault();});
+let dirty=false;form.addEventListener('input',()=>{dirty=true;});for(const f of document.querySelectorAll('.attachments form,.account form'))f.addEventListener('submit',e=>{if(dirty&&!confirm('Neišsaugoti teksto pakeitimai bus prarasti. Tęsti?'))e.preventDefault();});
 kind.addEventListener('change',sync);status.addEventListener('change',()=>{lastCase=status.value;});sync();
 const publish=form.querySelector('button[value=publish]'),dialog=document.getElementById('publish-dialog');
 if(dialog&&typeof dialog.showModal==='function'){

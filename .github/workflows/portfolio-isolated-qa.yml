@@ -32,12 +32,14 @@ jobs:
           php -l portfolio/common.php
           php -l portfolio/public.php
           php -l admin/index.php
+          php -l portfolio/owner-lib.php
           php -l portfolio/media-lib.php
           php -l portfolio/media.php
           php -l admin/media.php
           php -r 'exit(extension_loaded("gd") && extension_loaded("fileinfo") ? 0 : 1);'
           node --check assets/portfolio.js
           node --check admin/editor.js
+          node --check scripts/portfolio-browser.cjs
       - name: Install browser test dependencies
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
@@ -67,27 +69,9 @@ jobs:
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
-          name: omesg360-test-web-only
+          name: omesg360-test-v04-patch
           path: |
-            portfolio-release/OMESG360-test-WEB-ONLY.zip
-            portfolio-release/TEST-MANIFEST.json
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        with:
-          name: omesg360-test-v02-patch
-          path: |
-            portfolio-release/OMESG360-test-v02-PATCH.zip
-            portfolio-release/PATCH-V02-MANIFEST.json
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        with:
-          name: omesg360-test-v03-patch
-          path: |
-            portfolio-release/OMESG360-test-v03-PATCH.zip
-            portfolio-release/PATCH-V03-MANIFEST.json
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        with:
-          name: omesg360-platform-v01-staging
-          path: portfolio-release/OMESG360-platform-v01-staging.zip
+            portfolio-release/OMESG360-test-v04-PATCH.zip
+            portfolio-release/PATCH-V04-MANIFEST.json
+            portfolio-release/portfolio-v04-migration.sql
           if-no-files-found: error

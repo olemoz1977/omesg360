@@ -62,4 +62,19 @@ s,p,_=req(path);assert "Redaguoti įrašą" in p
 assert req("/admin/",{"csrf":t,"action":"logout"})[0]==303
 s,p,_=req("/admin/");assert "Prisijungimas" in p and "UPDATED" not in p
 assert req("/portfolio/public.php",{})[0]==405
+# Credential management: independent authenticated sessions invalidated; one-use recovery.
+s,p,_=req("/admin/");t=csrf(p)
+assert req("/admin/",{"csrf":t,"action":"login","password":"ci-only-demo-password"})[0]==303
+s,p,_=req("/admin/");t=csrf(p)
+s,p,_=req("/admin/",{"csrf":t,"action":"change_password","current_password":"ci-only-demo-password","new_password":"ci-new-password-long","repeat_password":"ci-new-password-long"})
+assert s==200 and "Vienkartinis atkūrimo kodas" in p
+code=re.search(r'<code>([a-f0-9]{64})</code>',p).group(1)
+s,p,_=req("/admin/");assert code not in p;t=csrf(p)
+assert req("/admin/",{"csrf":t,"action":"logout"})[0]==303
+s,p,_=req("/admin/");t=csrf(p)
+s,p,_=req("/admin/",{"csrf":t,"action":"login","password":"ci-only-demo-password"});assert "Neteisingas slaptažodis" in p
+assert req("/admin/",{"csrf":t,"action":"recover","recovery_code":code,"new_password":"ci-only-demo-password","repeat_password":"ci-only-demo-password"})[0]==303
+s,p,_=req("/admin/");t=csrf(p)
+s,p,_=req("/admin/",{"csrf":t,"action":"recover","recovery_code":code,"new_password":"ci-other-password-long","repeat_password":"ci-other-password-long"});assert "jau panaudotas" in p
+# The browser suite logs in with the restored initial password. Keep the global rate limit isolated from further tests.
 print("PASS: login, CSRF, preview escaping, draft isolation, approval, validation, publish, LT/EN, stale edit, unpublish, archive, restore, logout, API method")
