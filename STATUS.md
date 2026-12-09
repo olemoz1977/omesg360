@@ -102,3 +102,8 @@
 
 ## Darbo pabaigos įrašo forma
 Data ir laiko zona | modulis | patikrintas commit ir artefaktas | kas pakeista | testai (nuoroda + rezultatas) | faktinis diegimas (aplinka, įrodymas arba ?) | blokatorius | vienas kitas veiksmas. Atnaujinti šį failą, ne kurti naujo registro.
+
+## 2026-12-09 — naujos sesijos perėmimas
+- Patikrintas head `4f47f415deb5e83a4e1ee3758ded6fb9b82bd3ba`: compare su `ac6496c8a7446704300df03ac8785ee01f6543b4` rodo 65 commit ir tik Markdown skirtumus. CI 48027155971 completed/success, tas pats source SHA. GitHub Actions in_progress ir queued užklausos grąžino po 0; tai momentinė patikra, ne workflow išjungimas.
+- Visi 13 allowlist failų perskaityti per GitHub connector pagal source SHA, gauti blob SHA. Ankstesnis production ZIP šios sesijos konteineryje ir Library paieškoje nerastas; GitHub run artefaktai yra staging patch ir browser QA, ne production ZIP. Konteineris negali pasiekti GitHub tinklu. Naujo ZIP baitai, SHA256 ir lint dar nepatikrinti. Serverio hosting jungties nėra, tik Mail. Serveris nekeistas.
+- GO šaltinio identifikavimui / NO-GO diegimui; galioja DEPLOYMENT §4.2 vartai. Kitas veiksmas: gauti audituoto commit source ZIP į pokalbį arba originalų production ZIP, lokaliai patikrinti ir suformuoti tik 13 failų dviejų etapų paketą. Jokių main merge, dispatch ar serverio rašymo veiksmų.
