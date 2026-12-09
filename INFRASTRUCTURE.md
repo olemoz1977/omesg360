@@ -72,3 +72,5 @@ Savininko keturiuose hPanel ekranuose breadcrumb `domains/omesg360.eu/public_htm
 2026-12-09 savininkas patvirtino production DB probe pašalinimą. DB ir privatus config parengti; runtime dar neįdiegtas.
 
 2026-12-09 production native Git: hPanel ekrane repo olemoz1977/omesg360 prijungtas, main, root public_html, paskutinis diegimas 2026-08-23 01:32 (2cfd4c0d). Autodiegiklis pilkas X, pagal UI išjungtas. Rankinis Perkrauti ir root auto-deploy draudžiami; išorinių pipeline būsena šiuo ekranu neįrodyta. Jungtis nekeista.
+
+2026-12-09 production PHP hPanel: PHP 8.3; pdo/nd_pdo_mysql, mbstring, gd, fileinfo, zip, imagick, opcache, fileUploads įjungti. memoryLimit/postMaxSize/uploadMaxFilesize 1536M, maxExecutionTime/maxInputTime 360, maxFileUploads 20, maxInputVars 5000. displayErrors/logErrors OFF, exposePhp ON, session Secure/HttpOnly/strict OFF, UI SameSite None, gcMaxLifetime 1440, UTC, openBasedir no value. Pagal nustatymus tinka; faktiniai GD kodekai ir runtime ADMIN cookies dar nepatvirtinti, PDO probe PASS. Bendri nustatymai nekeisti.
