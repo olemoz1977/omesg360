@@ -32,3 +32,5 @@ Naujas poreikis → PROJECT/DECISIONS → apimtis/priėmimo kriterijai → šaka
 
 ## 2026-12-09 — prioritetų patikslinimas
 V1.0 faktiškai įdiegta, ribotas smoke PASS; pilnas priėmimas atviras (STATUS). P01 užbaigti pirmu saugiu realiu katalogo įrašu (draft/publish, LT/EN), neplėsti ADMIN be poreikio. Toliau laikytis P02 → P04 → P03 eilės, WIP 2; kiekvienam produktui taikyti Corporate suderinamumo gaires. Viešumo/source priklausomybes inventorizuoti prieš viešinant naują Corporate turinį ar keičiant repo matomumą. Corporate Core, mokėjimai, prenumeratos ir savitarna PARKED iki realaus klientų poreikio; tuomet vieno produkto pilotas ir paprasčiausia rankinė licencijos aktyvacija prieš automatizavimą. Technologijos/kainodara/pirmas pilotas nepatvirtinti. Esami 2rasi vieši produktai tęsiami pagal jų kanonines taisykles ir evidence gates.
+
+2026-12-09 checkpoint: P01 LIVE v1.0, pirmas realus VSM katalogo įrašas LT/EN ir nuotrauka, pagrindinis turinio ciklas PASS. P01 aktyvus vystymas pristabdytas; likę priėmimo vartai STATUS/TESTING. Toliau P02 PDTV source atkūrimas ir stabilizavimas. Corporate Core lieka PARKED.
