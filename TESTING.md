@@ -66,3 +66,6 @@ Run 48027155971 / job 147342588443 logai pakartotinai perskaityti: integration, 
 
 ## 10. Production kandidato pakartotinė paketo patikra (2026-12-09)
 13/13 Git blob ir SHA256 atitiktis, CRC, PHP lint 7/7 ir JS check 2/2 PASS. Dviejų etapų pakete baitai nepakitę. Pagrindiniai staging CI ir UAT nekartojami. Production smoke dar neatliktas; realios kopijos restore, DB quota, GD WebP runtime ir nepriklausoma backup SHA sąrašo atitiktis nepatvirtinti.
+
+## 11. Production v1.0 pagrindinis turinio valdymo ciklas (2026-12-09)
+Savininko pateikti produkcijos ADMIN ir katalogo ekranai: realus VSM įrašas išsaugotas kaip juodraštis, LT/EN peržiūra atvaizduota, LT kataloge publikuotas įrašas su įkelta produkto nuotrauka, teisinga įrankio kategorija, Stabilizavimas/Efektyvinimas ir Testuojamas. EN publikacijos veikimą savininkas patvirtino žodžiu. Pagrindinis DB write/draft/preview/publish ir vaizdo atvaizdavimo ciklas PASS; nėra nepriklausomo serverio testavimo. PDF, WebP konkretaus formato runtime, ribiniai medijos scenarijai, izoliuotas backup restore ir kiti ankstesni atviri vartai lieka nepatvirtinti. VSM kortelė be darbo aplinkos nuorodos. Tai ribotas funkcinis priėmimas, ne pilnas saugumo auditas.
