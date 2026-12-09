@@ -68,3 +68,5 @@ Savininko keturiuose hPanel ekranuose breadcrumb `domains/omesg360.eu/public_htm
 2026-12-09 production DB read-only pradinių eilučių patikra PASS: records/login_limit/media po 0, media_lock ir owner id=1 po 1. PHP aplikacijos prisijungimas dar nepatvirtintas.
 
 2026-12-09 production config/PDO read-only probe PASS pagal savininko HTTPS ekraną: išorinis config su 600 leidimais perskaitomas, bcrypt formatas atpažįstamas, pasirinkta teisinga dedikuota DB, penkių lentelių skaičiai 0/0/0/1/1. Faktinė ADMIN autentifikacija ir DB rašymas dar netestuoti. Laikino probe pašalinimas dar nepatvirtintas.
+
+2026-12-09 savininkas patvirtino production DB probe pašalinimą. DB ir privatus config parengti; runtime dar neįdiegtas.
