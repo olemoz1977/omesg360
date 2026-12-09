@@ -56,3 +56,5 @@ Savininko phpMyAdmin ekranas: originalios 3 CREATE ir 2 INSERT IGNORE komandos s
 
 ### CORE UAT užbaigimas (2026-12-09)
 EN katalogas su abiem ankstesniais išverstais įrašais ir be paslėpto testinio įrašo matomas savininko ekrane. EN paieška `vsm` palieka tik VSM kortelę (ekranas ir savininko OK). Kitus prašytus filtrų ir katalogo PDF bandymus savininkas nurodė kaip OK; tiesioginių atskirų rezultatų ekranų nėra. Pagrindinė turinio valdymo eiga priimta kaip CORE UAT PASS. Ne pilnas v0.4 release acceptance: account/recovery, media tiesioginės prieigos atšaukimas, ribiniai scenarijai, realios DB kopijos atkūrimas ir production patikros lieka atviri. Testinio įrašo archyvavimas dar nepatvirtintas.
+
+2026-12-09 papildymas: TEST – v0.4 archyvavimas PASS pagal ADMIN pranešimą ir būseną Archyvas; abu ankstesni įrašai Viešas. Atkūrimo kaip juodraščio mygtukas matomas, faktinis atkūrimas netestuotas. CORE UAT PASS, likę saugumo ir release vartai atviri.
