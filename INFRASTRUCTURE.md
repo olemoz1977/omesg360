@@ -56,3 +56,5 @@ Savininko keturiuose hPanel ekranuose breadcrumb `domains/omesg360.eu/public_htm
 2026-12-09 parent katalogo patikra: /domains/omesg360.eu hPanel rodo .builds (700), public_html (755), .trash (755), išorinio omesg360-content-config.php nėra. File Manager katalogas matomas; PHP prieiga ir tikras DOCUMENT_ROOT dar nepatvirtinti. Jokio probe ar config nesukurta.
 
 2026-12-09 production config-read probe PASS pagal savininko HTTPS ekraną: fiksuotas marker failas už public_html perskaitytas, DOCUMENT_ROOT atitinka probe katalogą. Originalus išorinio config kelias tinkamas pagal skaitymo bandymą; faktinis config include, leidimai ir DB prisijungimas dar netestuoti. Probe failų pašalinimas laukia savininko patvirtinimo.
+
+2026-12-09 savininkas patvirtino abiejų laikinųjų production config-read probe failų pašalinimą. Nepriklausomas serverio patikrinimas neatliktas. Išorinio config skaitymo bandymas PASS; tikro config ir naujos dedikuotos DB dar nėra patvirtinta.
