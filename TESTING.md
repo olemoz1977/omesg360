@@ -18,7 +18,7 @@ Workflow `.github/workflows/portfolio-isolated-qa.yml` ant omesg360-platform pus
 - v0.1: konfigūracijos probe 403, PHP include/DB diagnostika pagal pokalbį, ADMIN login, peržiūros blokas, publikavimo patvirtinimas, PDTV kortelė homepage.
 - v0.2: savininkas atnaujino, kataloge skaitmeniniai įrankiai; tiesioginis index.html su query rodė Praktika meniu ir fiksuotą kryptį. Root anksčiau rodė seną vaizdą; cache/directory index hipotezė nepatvirtinta.
 - v0.3: ADMIN title/summary viršuje, PDTV išliko, dviejų kalbų preview dialogas; VSM sukurtas, PDTV atnaujintas ir publikuotas; LT abi kortelės Testuojamas, EN abi In testing; tiesiogiai matyti vartotojo 2026-12-08 ekrano vaizduose. Peržiūra nesaugo, juodraštis nėra publikacija. Tai pagrindinių funkcijų UAT, ne visi testai.
-- v0.4: NĖRA Hostinger UAT įrodymo.
+- v0.4: 2026-12-09 CORE UAT ir pagrindinis recovery PASS; žr. §8 ir §9.
 
 ## 3. v0.4 UAT priėmimo matrica
 | ID | Testas | Laukiama |
@@ -35,7 +35,7 @@ Workflow `.github/workflows/portfolio-isolated-qa.yml` ant omesg360-platform pus
 | T10 | slaptažodžio keitimas, senų sesijų atšaukimas, recovery/replay | current password būtinas; senas neveikia; vienkartinis kodas negalioja antrąkart; be kodo avarinis private config kelias |
 | T11 | dvi sesijos/stale edit, rollback iš kopijos | 409 ar aiški klaida be overwrite; duomenys ir įrodymai neprarandami; credential rollback atskirai |
 | T12 | production pre/post (tik atskirai leidus) | V02 esami satelitai/nuorodos veikia, no test banner/noindex, nėra config exposure |
-Kiekvieno testo: data, aplinka, commit, testuotojas, faktinis rezultatas PASS/FAIL/SKIP, nuoroda į logą ar saugų vaizdą, defekto ID. T01–T11 dar nepriimti realioje v0.4 staging. T12 nėra staging testas.
+Kiekvieno testo: data, aplinka, commit, testuotojas, faktinis rezultatas PASS/FAIL/SKIP, nuoroda į logą ar saugų vaizdą, defekto ID. T01–T11 realioje v0.4 staging priimti dalinai; aktuali aprėptis §8–9. T12 nėra staging testas.
 
 ## 4. PDTV patikra šiame audite
 Atidaryti RC2, RC4, RC5-preview ZIP; CRC testzip() PASS, Node --check visiems šešiems inline JS (vietinė ir TEAM kiekvienos), php -l RC2 api.php PASS. SHA INFRASTRUCTURE. Patikrintos RC5 funkcijos pack13/compact13/cleanupPlan13/storage13/cleanup13, max 4200000 B; nėra atskiros istorijos lentelės. Tai source/syntax, ne browser/API end-to-end.
@@ -60,3 +60,6 @@ EN katalogas su abiem ankstesniais išverstais įrašais ir be paslėpto testini
 2026-12-09 papildymas: TEST – v0.4 archyvavimas PASS pagal ADMIN pranešimą ir būseną Archyvas; abu ankstesni įrašai Viešas. Atkūrimo kaip juodraščio mygtukas matomas, faktinis atkūrimas netestuotas. CORE UAT PASS, likę saugumo ir release vartai atviri.
 
 2026-12-09 ADMIN recovery: savininkas patvirtino kodo generavimą, slaptažodžio ilgio validacijos pranešimą, sėkmingą atkūrimą ir prisijungimą bei naujo kodo veikimą. Pagrindinis recovery UAT PASS pagal savininko pranešimą. Seno kodo pakartotinio naudojimo atmetimas, seno slaptažodžio atmetimas, kitų sesijų atšaukimas ir atskiras change_password kelias realioje staging dar nepatvirtinti; CI aprėptis atskira. UX pastaba dėl baitų paaiškinimo. Secretai nesaugomi dokumentacijoje.
+
+## 9. 2026-12-09 CI ir realios UAT aprėpties sulyginimas, v1.0 kandidatas
+Run 48027155971 / job 147342588443 logai pakartotinai perskaityti: integration, browser ir exact 13-file package PASS. Source assertions tiksliai dengia old password rejection, recovery replay rejection, stale save/preview/publish, public media 404 → 200 → 200 (draft remove) → 404 (unpublish), PDF attachment. Independent ADMIN session invalidation atskirai neassertinta, nors integracijos komentare minima ir runtime tikrina fingerprint. Ribiniai quota/dedup scenarijai, realios DB kopijos import/restore ir production config prieiga neatlikti. Sėkmingos staging rankinės eigos nekartoti. V1.0 kandidatui 13/13 originalių Git blob tapatybė (įskaitant abu originalius HTML), manifest SHA-256, CRC, PHP lint 7/7 ir Node check 2/2 PASS. Pilna 5 lentelių schema tiksliai atitinka source; CI ją vykdė izoliuotoje MySQL8 DB, ne Hostinger production. Produkcija neautorizuota, jokio naujo live UAT.

@@ -4,7 +4,7 @@ Data: 2026-12-08. Ankstesnį vietinį Projektu-registras.md (v0.2 checkpoint) pa
 
 | ID | Prioritetas | Projektas | Būsena / kitas konkretus veiksmas |
 |---|---|---|---|
-| P01 | 1 | OMESG360 | v0.4 CI PASS → read-only staging inventorius → backup/migracija/patch → UAT → savininko leidimas produkcijai |
+| P01 | 1 | OMESG360 | v0.4 įdiegta, CORE UAT + recovery PASS → v1.0 source kandidatas parengtas → live inventorius/private config/backup → savininko leidimas produkcijai |
 | P02 | 2 | PDTV | išsaugoti RC4 ir RC5-preview source bei RC2 API, patikrinti faktinę serverio versiją; RC5 istorija/saugykla, priėmimo testas |
 | P04 | 3 | VSM | v0.5.0-r24, atkurti visą funkcinį kontekstą ir dabartinį staging, baigtinis trūkumų sąrašas, stabilus pilotas |
 | P03 | 4 | NoS / Problema | inventorizuoti source; paprastas LT/EN paaiškinimas, diktavimas, žinių bazė, operatorius/meistras atsakomybės |
