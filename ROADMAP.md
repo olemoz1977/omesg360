@@ -29,3 +29,6 @@ PDTV pirmiausia atkurti šaltinį: saugiai atskirti RC4 (priimtas vizualiai), RC
 
 ## Reikalavimų pakeitimo tvarka
 Naujas poreikis → PROJECT/DECISIONS → apimtis/priėmimo kriterijai → šaka/commit → TESTING → DEPLOYMENT leidimas → STATUS. Senesni projektų registrai tampa istorija, ne lygiagrečiu aktyviu planu.
+
+## 2026-12-09 — prioritetų patikslinimas
+V1.0 faktiškai įdiegta, ribotas smoke PASS; pilnas priėmimas atviras (STATUS). P01 užbaigti pirmu saugiu realiu katalogo įrašu (draft/publish, LT/EN), neplėsti ADMIN be poreikio. Toliau laikytis P02 → P04 → P03 eilės, WIP 2; kiekvienam produktui taikyti Corporate suderinamumo gaires. Viešumo/source priklausomybes inventorizuoti prieš viešinant naują Corporate turinį ar keičiant repo matomumą. Corporate Core, mokėjimai, prenumeratos ir savitarna PARKED iki realaus klientų poreikio; tuomet vieno produkto pilotas ir paprasčiausia rankinė licencijos aktyvacija prieš automatizavimą. Technologijos/kainodara/pirmas pilotas nepatvirtinti. Esami 2rasi vieši produktai tęsiami pagal jų kanonines taisykles ir evidence gates.
