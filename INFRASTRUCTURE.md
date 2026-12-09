@@ -58,3 +58,5 @@ Savininko keturiuose hPanel ekranuose breadcrumb `domains/omesg360.eu/public_htm
 2026-12-09 production config-read probe PASS pagal savininko HTTPS ekraną: fiksuotas marker failas už public_html perskaitytas, DOCUMENT_ROOT atitinka probe katalogą. Originalus išorinio config kelias tinkamas pagal skaitymo bandymą; faktinis config include, leidimai ir DB prisijungimas dar netestuoti. Probe failų pašalinimas laukia savininko patvirtinimo.
 
 2026-12-09 savininkas patvirtino abiejų laikinųjų production config-read probe failų pašalinimą. Nepriklausomas serverio patikrinimas neatliktas. Išorinio config skaitymo bandymas PASS; tikro config ir naujos dedikuotos DB dar nėra patvirtinta.
+
+2026-12-09 production DB read-only inventorius: omesg360.eu hPanel rodo šešias priskirtas DB, išoriniai ryšiai visoms išjungti. Keturios pagal sufiksus PDTV, PrioLens, calibration, wave1; dviejų paskirtis nepatvirtinta. Esamos DB neliečiamos. Numatytos naujos portfolio DB sąraše nėra; pridėjimo galimybė matoma, sukūrimas dar nepatvirtintas.
