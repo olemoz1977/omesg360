@@ -62,3 +62,5 @@ Savininko keturiuose hPanel ekranuose breadcrumb `domains/omesg360.eu/public_htm
 2026-12-09 production DB read-only inventorius: omesg360.eu hPanel rodo šešias priskirtas DB, išoriniai ryšiai visoms išjungti. Keturios pagal sufiksus PDTV, PrioLens, calibration, wave1; dviejų paskirtis nepatvirtinta. Esamos DB neliečiamos. Numatytos naujos portfolio DB sąraše nėra; pridėjimo galimybė matoma, sukūrimas dar nepatvirtintas.
 
 2026-12-09 savininko hPanel ekranas patvirtina naują dedikuotą production portfolio DB omesg_prod ir atskirą naudotoją omesg_produser (loginiai sufiksai), priskyrimą omesg360.eu, išjungtus išorinius ryšius. Ankstesnės šešios DB tebėra sąraše. Schema, teisės ir PHP ryšys dar nepatvirtinti.
+
+2026-12-09 production DB: savininko phpMyAdmin ekrane matomos visos penkios portfolio lentelės, sėkmingi CREATE ir media_lock singleton INSERT. Owner singleton INSERT rezultato ekrane nėra; eilučių patikra laukia. Kitų DB nekeisti.
